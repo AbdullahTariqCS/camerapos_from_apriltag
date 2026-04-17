@@ -1,5 +1,5 @@
-import os
-os.environ["QT_QPA_PLATFORM"] = "xcb"
+# import os
+# os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 import cv2
 import numpy as np
@@ -26,7 +26,7 @@ def show_image(image):
     cv2.destroyAllWindows()
 
 
-def draw_bounding_box(image, corners, ids): 
+def draw_bounding_box_and_camera_position(image, corners, ids, camera_position, units="cm"): 
     if ids is None: 
         return
     
@@ -38,6 +38,18 @@ def draw_bounding_box(image, corners, ids):
         image = cv2.line(image, int_pts[3], int_pts[0], (0, 0, 255), 4)
 
     cv2.aruco.drawDetectedMarkers(image, corners, ids, borderColor=(0, 0, 255))
+    cv2.putText(
+        image, 
+        str(f"camera position: ({camera_position[0][0]:.2f}, {camera_position[1][0]:.2f}, {camera_position[2][0]:.2f}) {units}"), 
+        (20, 20), 
+        cv2.FONT_HERSHEY_SIMPLEX, 
+        0.7, 
+        (0, 0, 255), 
+        2
+    )
+
+    
+    
 
 
 def detect_april_tag(image): 
@@ -116,6 +128,7 @@ def where_am_i(tvec, rvec, units="cm"):
     R, _ = cv2.Rodrigues(rvec)
     camera_position = -R.T @ tvec
     print(f"I am {camera_position[0][0]:.2f} {units} on x-axis, I am {camera_position[1][0]:.2f} {units} on y-axis, and I am {camera_position[2][0]:.2f} {units} on z-axis from the given april tag")
+    return camera_position
 
 
 
@@ -123,7 +136,6 @@ if __name__ == "__main__":
     image = cv2.resize(cv2.imread("3.jpeg"), SAMPLE_IMGSZ)
     corners, ids, rejected = detect_april_tag(image)
 
-    draw_bounding_box(image, corners, ids)
 
 
     rvec, tvec = get_object_pos(corners, SAMPLE_IMGSZ, None, 3)
@@ -134,8 +146,11 @@ if __name__ == "__main__":
 
     get_error(rvec, tvec, corners, SAMPLE_IMGSZ, None, 3) 
     
-    where_am_i(tvec, rvec)
+    camera_position = where_am_i(tvec, rvec)
+
+    draw_bounding_box_and_camera_position(image, corners, ids, camera_position)
     show_image(image)
+    
 
 
 
